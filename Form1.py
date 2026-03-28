@@ -11,18 +11,18 @@ import os
 import json
 from PyQt5 import QtWidgets, QtCore, QtGui
 from PyQt5.QtGui import QPainter, QPen, QColor, QFont ,QBrush
-from PyQt5.QtWidgets import QGraphicsScene,QGraphicsItem
+from PyQt5.QtWidgets import QGraphicsScene,QGraphicsItem, QGraphicsTextItem
 from PyQt5.QtCore import Qt
 import ShortestPath
 import pyqtgraph as pg
 import random
+import math
 
-##I create object form Dijkstra Algorithm to use futher ın my code.
-g = ShortestPath.Graph()
 
 class Ui_Form(object):
-
     def setupUi(self, Form):
+        # Initialize Dijkstra Graph Object
+        self.g = ShortestPath.Graph()
         Form.setObjectName("Form")
         Form.resize(925, 439)
         self.gridLayout = QtWidgets.QGridLayout(Form)
@@ -187,22 +187,34 @@ class Ui_Form(object):
     def buttonClicked(self):
 
         self.nodeId += 1
-        g.add_node(str(self.nodeId))
-        self.flag = -1
+        self.g.add_node(str(self.nodeId))
 
+        # Increase the graphical representation
+        # Fixed center point & fixed radius for a circle
+        cx, cy = 200, 200
+        radius = 150
+        node_size = 40
 
-        if self.flag < self.nodeId:
-            self.x1 = random.randint(1, 50)
-            self.x2 = random.randint(1, 30)
-            self.y1 = random.randint(30, 40)
-            self.y2 = random.randint(30, 40)
+        # Calculate evenly spaced angles for standard 15 node scale
+        # Start distributing them around a circle
+        theta = (self.nodeId * 360 / 15) * (math.pi / 180)
 
-            self.Graph_graphicsScene.addLine(self.x1,self.y1,self.x2,self.y2)
-            self.Graph_graphicsScene.addEllipse(self.x1,self.y1,self.x2,self.y2)
-            self.Graph_graphics.setScene(self.Graph_graphicsScene)
-            self.Graph_graphics.show()
-            self.Graph_graphics.update()
-            self.flag += 1
+        # X, Y coordinates
+        self.x1 = cx + radius * math.cos(theta) - (node_size / 2)
+        self.y1 = cy + radius * math.sin(theta) - (node_size / 2)
+
+        # Draw the visual ellipse
+        ellipse = self.Graph_graphicsScene.addEllipse(self.x1, self.y1, node_size, node_size)
+
+        # Draw the text label inside the node
+        text_item = QGraphicsTextItem(os.path.basename(str(self.nodeId)))
+        # Adjust text position to center it approximately inside the ellipse
+        text_item.setPos(self.x1 + 10, self.y1 + 10)
+        self.Graph_graphicsScene.addItem(text_item)
+
+        self.Graph_graphics.setScene(self.Graph_graphicsScene)
+        self.Graph_graphics.show()
+        self.Graph_graphics.update()
 
     ##ConnectNode fun. works with Conncet node pushbutton in GUI.
     #After pressed button,I give value nodeID to lastNode because I don't want to any confusion. I have to ın private but I did'nt managed time.
@@ -211,9 +223,10 @@ class Ui_Form(object):
 
     def connectNode(self):
         self.lastNode = self.nodeId
-        g.add_edge(str(self.AdjText), str(self.lastNode), int(self.WeightText))
-        print("Adj. to:",self.AdjText,"Last Node from:" ,self.lastNode, "Weight: ",self.WeightText)
-        self.Terminal_Text.setText(print("Adj. to:",self.AdjText,"Last Node from:" ,self.lastNode, "Weight: ",self.WeightText))
+        self.g.add_edge(str(self.AdjText), str(self.lastNode), int(self.WeightText))
+        msg = f"Adj. to: {self.AdjText} Last Node from: {self.lastNode} Weight: {self.WeightText}"
+        print(msg)
+        self.Terminal_Text.append(msg)
 
     ##I take text from GUI
     def onChanged(self):
@@ -234,7 +247,7 @@ class Ui_Form(object):
     #My result from ShortestPath.py use dict. because of this I convert string format.
     #Later,I wrote result using Text.append func.
     def run(self):
-        a = ShortestPath.dijsktra(g,str(self.SourceText))
+        a = ShortestPath.dijkstra(self.g,str(self.SourceText))
         d = json.dumps(a)
         self.Terminal_Text.append(d)
 

@@ -17,7 +17,7 @@ class Graph:
     self.distances[(to_node, from_node)] = distance
 
 
-def dijsktra(graph, initial):
+def dijkstra(graph, initial):
   visited = {initial: 0}
   path = {}
 

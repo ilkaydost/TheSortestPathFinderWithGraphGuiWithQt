@@ -1,6 +1,5 @@
 from Form1 import Ui_Form
 from PyQt5 import QtWidgets
-import ShortestPath
 
 import sys
 
